@@ -91,6 +91,7 @@ const expenseSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    optimisticConcurrency: true,
     toJSON: {
       transform: (doc, ret) => {
         delete ret.__v;

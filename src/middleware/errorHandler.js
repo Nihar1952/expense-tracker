@@ -28,7 +28,9 @@ const normalizeError = (err) => {
   if (err.type === 'entity.too.large') {
     return new ApiError(413, 'Request body is too large');
   }
-
+    if (err.name === 'VersionError') {
+    return new ApiError(409, 'This record was changed by someone else. Reload and try again');
+  }
   return err;
 };
 

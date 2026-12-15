@@ -5,6 +5,7 @@ const morgan = require('morgan');
 
 const config = require('./config/env');
 const healthRoutes = require('./routes/health.routes');
+const expenseRoutes = require('./routes/expense.routes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -31,6 +32,7 @@ if (!config.isProduction) {
 
 /* ---------- Routes ---------- */
 app.use('/api/v1/health', healthRoutes);
+app.use('/api/v1/expenses', expenseRoutes);  
 
 /* ---------- Error handling (MUST be last) ---------- */
 app.use(notFound);
