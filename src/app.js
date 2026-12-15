@@ -1,0 +1,39 @@
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const morgan = require('morgan');
+
+const config = require('./config/env');
+const healthRoutes = require('./routes/health.routes');
+const notFound = require('./middleware/notFound');
+const errorHandler = require('./middleware/errorHandler');
+
+const app = express();
+
+/* ---------- Security ---------- */
+app.use(helmet());
+app.use(cors({
+  origin: config.corsOrigin,
+  credentials: true,
+}));
+
+/* ---------- Body parsing ---------- */
+// The 10kb cap blocks oversized-payload denial-of-service attempts.
+app.use(express.json({ limit: '10kb' }));
+app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+/* ---------- Logging ---------- */
+if (!config.isProduction) {
+  app.use(morgan('dev'));
+} else {
+  app.use(morgan('combined'));
+}
+
+/* ---------- Routes ---------- */
+app.use('/api/v1/health', healthRoutes);
+
+/* ---------- Error handling (MUST be last) ---------- */
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;
