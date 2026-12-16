@@ -44,7 +44,12 @@ describe('POST /expenses', () => {
     expect(res.body.data.amountMinor).toBe(25050);
     expect(res.body.data.amount).toBe('250.50');
     expect(res.body.data.status).toBe('PENDING');
-    expect(String(res.body.data.createdBy)).toBe(String(alice._id));
+    expect(res.body.data.createdBy).toEqual({
+      id: String(alice._id),
+      name: alice.name,
+      email: alice.email,
+    });
+    expect(res.body.data.createdBy.password).toBeUndefined();
   });
 
   test.each([[-50], [0], [10.999], [{ $gt: 0 }], ['abc']])(
@@ -116,7 +121,7 @@ describe('GET /expenses (list, scoping, pagination)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(2);
-    expect(res.body.data.every((e) => String(e.createdBy) === String(alice._id))).toBe(true);
+    expect(res.body.data.every((e) => e.createdBy.id === String(alice._id))).toBe(true);
   });
 
   test('a manager sees everyone’s expenses', async () => {
@@ -262,7 +267,12 @@ describe('PATCH /expenses/:id/review (manager only)', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.data.status).toBe('APPROVED');
-    expect(String(res.body.data.reviewedBy)).toBe(String(maria._id));
+    expect(res.body.data.reviewedBy).toEqual({
+      id: String(maria._id),
+      name: maria.name,
+      email: maria.email,
+    });
+    expect(res.body.data.reviewedBy.password).toBeUndefined();
     expect(res.body.data.reviewedAt).toBeTruthy();
     expect(res.body.data.reviewComment).toBe('Looks good');
   });

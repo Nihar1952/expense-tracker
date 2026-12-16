@@ -5,14 +5,30 @@ const asyncHandler = require('../utils/asyncHandler');
 const { toMinorUnits, fromMinorUnits } = require('../utils/money');
 const { ROLES, EXPENSE_STATUS } = require('../config/constants');
 
+const USER_POPULATE_FIELDS = 'name email';
+
+const serializeUserRef = (user) => {
+  if (!user) return null;
+  if (typeof user === 'object' && user._id) {
+    return {
+      id: String(user._id),
+      name: user.name,
+      email: user.email,
+    };
+  }
+  return String(user);
+};
+
 // Shape every response the same way, and expose a display amount.
 const serialize = (expense) => {
-  const { __v, _id, amountMinor, ...rest } =
+  const { __v, _id, amountMinor, createdBy, reviewedBy, ...rest } =
     typeof expense.toObject === 'function' ? expense.toObject() : expense;
 
   return {
     id: String(_id),
     ...rest,
+    createdBy: serializeUserRef(createdBy),
+    reviewedBy: serializeUserRef(reviewedBy),
     amountMinor,
     amount: fromMinorUnits(amountMinor),
   };
@@ -25,9 +41,12 @@ const isManager = (user) => user.role === ROLES.MANAGER;
  * rather than 403, so we never confirm that another person's record exists.
  */
 const findAccessibleExpense = async (id, user) => {
-  const expense = await Expense.findById(id);
+  const expense = await Expense.findById(id)
+    .populate('createdBy', USER_POPULATE_FIELDS)
+    .populate('reviewedBy', USER_POPULATE_FIELDS);
 
-  if (!expense || (!isManager(user) && String(expense.createdBy) !== String(user._id))) {
+  const ownerId = expense?.createdBy?._id || expense?.createdBy;
+  if (!expense || (!isManager(user) && String(ownerId) !== String(user._id))) {
     throw new ApiError(404, 'Expense not found');
   }
 
@@ -48,6 +67,11 @@ const createExpense = asyncHandler(async (req, res) => {
     createdBy: req.user._id, // from the authenticated identity, never from the request body
   });
 
+  await expense.populate([
+    { path: 'createdBy', select: USER_POPULATE_FIELDS },
+    { path: 'reviewedBy', select: USER_POPULATE_FIELDS },
+  ]);
+
   res.status(201).json({ success: true, data: serialize(expense) });
 });
 
@@ -67,6 +91,8 @@ const listExpenses = asyncHandler(async (req, res) => {
       .sort({ createdAt: direction, _id: direction }) // _id breaks ties so paging is stable
       .skip((page - 1) * limit)
       .limit(limit)
+      .populate('createdBy', USER_POPULATE_FIELDS)
+      .populate('reviewedBy', USER_POPULATE_FIELDS)
       .lean(),
     Expense.countDocuments(filter),
   ]);
@@ -102,6 +128,11 @@ const updateExpense = asyncHandler(async (req, res) => {
   if (amount !== undefined) expense.amountMinor = toMinorUnits(amount);
 
   await expense.save(); // save() re-runs the schema validators
+  await expense.populate([
+    { path: 'createdBy', select: USER_POPULATE_FIELDS },
+    { path: 'reviewedBy', select: USER_POPULATE_FIELDS },
+  ]);
+
   res.status(200).json({ success: true, data: serialize(expense) });
 });
 
@@ -127,6 +158,11 @@ const reviewExpense = asyncHandler(async (req, res) => {
     newStatus: expense.status,
     comment: expense.reviewComment,
   });
+
+  await expense.populate([
+    { path: 'createdBy', select: USER_POPULATE_FIELDS },
+    { path: 'reviewedBy', select: USER_POPULATE_FIELDS },
+  ]);
 
   res.status(200).json({ success: true, data: serialize(expense) });
 });
