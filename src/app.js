@@ -2,8 +2,10 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
+const swaggerUi = require('swagger-ui-express');
 
 const config = require('./config/env');
+const openapiSpec = require('./docs/openapi');
 const healthRoutes = require('./routes/health.routes');
 const expenseRoutes = require('./routes/expense.routes');
 const auditLogRoutes = require('./routes/auditLog.routes');
@@ -39,6 +41,25 @@ app.use('/api/v1', apiLimiter);
 app.use('/api/v1/auth', authRoutes); 
 app.use('/api/v1/expenses', expenseRoutes);  
 app.use('/api/v1/audit-logs', auditLogRoutes);
+
+/* ---------- Docs ---------- */
+app.get('/api-docs.json', (req, res) => {
+  res.status(200).json(openapiSpec);
+});
+app.use(
+  '/api-docs',
+  helmet.contentSecurityPolicy({
+    directives: {
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      'script-src': ["'self'", "'unsafe-inline'"],
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'img-src': ["'self'", 'data:'],
+      'upgrade-insecure-requests': null,
+    },
+  }),
+  swaggerUi.serve,
+  swaggerUi.setup(openapiSpec)
+);
 
 /* ---------- Error handling (MUST be last) ---------- */
 app.use(notFound);
