@@ -1,5 +1,9 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const ApiError = require('../utils/ApiError');
+
+// Rate limiting is off during tests unless a test explicitly opts in.
+const shouldSkip = () =>
+  process.env.NODE_ENV === 'test' && process.env.RATE_LIMIT_IN_TESTS !== 'true';
 
 const build = ({ windowMs, limit, message }) =>
   rateLimit({
@@ -7,6 +11,7 @@ const build = ({ windowMs, limit, message }) =>
     limit,
     standardHeaders: 'draft-7', // sends RateLimit headers so clients can back off
     legacyHeaders: false,
+    skip: shouldSkip,
     handler: (req, res, next) => next(new ApiError(429, message)),
   });
 

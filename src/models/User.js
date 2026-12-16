@@ -2,7 +2,8 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const { ROLES } = require('../config/constants');
 
-const BCRYPT_COST = 12;
+// Minimum cost under test so the suite stays fast; production always uses 12.
+const BCRYPT_COST = process.env.NODE_ENV === 'test' ? 4 : 12;
 
 const userSchema = new mongoose.Schema(
   {
