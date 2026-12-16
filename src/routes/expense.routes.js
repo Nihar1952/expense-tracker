@@ -2,7 +2,7 @@ const express = require('express');
 const controller = require('../controllers/expense.controller');
 const validate = require('../middleware/validate');
 const authorize = require('../middleware/authorize');
-const devAuth = require('../middleware/devAuth'); // Phase 4: replaced by JWT auth
+const authenticate = require('../middleware/authenticate');
 const { ROLES } = require('../config/constants');
 const {
   createExpenseSchema,
@@ -15,7 +15,7 @@ const {
 const router = express.Router();
 
 // Every route below requires an identified user.
-router.use(devAuth);
+router.use(authenticate);
 
 router.post('/', validate(createExpenseSchema), controller.createExpense);
 

@@ -8,6 +8,8 @@ const healthRoutes = require('./routes/health.routes');
 const expenseRoutes = require('./routes/expense.routes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
+const authRoutes = require('./routes/auth.routes');
+const { apiLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
 
@@ -32,6 +34,8 @@ if (!config.isProduction) {
 
 /* ---------- Routes ---------- */
 app.use('/api/v1/health', healthRoutes);
+app.use('/api/v1', apiLimiter);                 
+app.use('/api/v1/auth', authRoutes); 
 app.use('/api/v1/expenses', expenseRoutes);  
 
 /* ---------- Error handling (MUST be last) ---------- */
