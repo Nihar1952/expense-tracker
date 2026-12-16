@@ -1,4 +1,5 @@
 const Expense = require('../models/Expense');
+const AuditLog = require('../models/AuditLog');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { toMinorUnits, fromMinorUnits } = require('../utils/money');
@@ -111,10 +112,22 @@ const reviewExpense = asyncHandler(async (req, res) => {
   const expense = await Expense.findById(req.validated.params.id);
   if (!expense) throw new ApiError(404, 'Expense not found');
 
+  const previousStatus = expense.status;
+
   // Enforces the state machine, four-eyes rule, and rejection comment from Phase 2.
   expense.transitionTo(decision, req.user._id, comment);
 
   await expense.save();
+
+  await AuditLog.create({
+    expense: expense._id,
+    performedBy: req.user._id,
+    action: decision,
+    previousStatus,
+    newStatus: expense.status,
+    comment: expense.reviewComment,
+  });
+
   res.status(200).json({ success: true, data: serialize(expense) });
 });
 

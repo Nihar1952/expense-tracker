@@ -1,7 +1,9 @@
 const crypto = require('crypto');
+const os = require('os');
 const mongoose = require('mongoose');
 const User = require('../../src/models/User');
 const Expense = require('../../src/models/Expense');
+const AuditLog = require('../../src/models/AuditLog');
 
 const LOCAL_URI = /^mongodb:\/\/(127\.0\.0\.1|localhost)[:/]/;
 
@@ -21,10 +23,12 @@ const connect = async () => {
   }
 
   const dbName = `test_${crypto.randomBytes(6).toString('hex')}`;
-  await mongoose.connect(uri, { dbName });
+  // Pass `os` explicitly so mongodb v7 doesn't fall back to dynamic `import('os')`,
+  // which fails inside Jest's CommonJS VM context.
+  await mongoose.connect(uri, { dbName, runtimeAdapters: { os } });
 
-  // Make sure unique indexes (e.g. email) exist before any test runs.
-  await Promise.all([User.init(), Expense.init()]);
+  // Make sure indexes (e.g. unique email, audit log createdAt) exist before any test runs.
+  await Promise.all([User.init(), Expense.init(), AuditLog.init()]);
 };
 
 const clear = async () => {
